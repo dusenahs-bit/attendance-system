@@ -187,6 +187,17 @@ export default function ParticipantsPage() {
     loadData()
   }
 
+  async function resetScanLogs() {
+    const total = rows.reduce((n, r) => n + r.scan_count, 0)
+    if (!confirm(`이 행사의 모든 출입기록(${total}건)을 초기화합니다.\n참가자 명단은 유지되며, 삭제된 기록은 복구할 수 없습니다. 계속하시겠습니까?`)) return
+    const { error } = await supabase.from('scan_logs').delete().eq('event_id', id)
+    if (error) {
+      alert('초기화 오류: ' + error.message)
+      return
+    }
+    loadData()
+  }
+
   async function forceExit(barcode: string) {
     await supabase.from('scan_logs').insert({ event_id: id, barcode, scan_type: '퇴장' })
     loadData()
@@ -293,6 +304,14 @@ export default function ParticipantsPage() {
               className="w-full bg-red-600 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-red-700"
             >
               내부 인원 전체 퇴장 처리 ({rows.filter(r => r.status === '내부').length}명)
+            </button>
+          )}
+          {rows.some(r => r.scan_count > 0) && (
+            <button
+              onClick={resetScanLogs}
+              className="w-full mt-2 border border-red-300 text-red-600 py-2.5 rounded-xl text-sm font-medium hover:bg-red-50"
+            >
+              출입기록 전체 초기화
             </button>
           )}
         </div>
