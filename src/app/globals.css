@@ -7,3 +7,22 @@
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 .scan-pop { animation: scan-pop 0.25s ease-out; }
+
+/* 홈: 진입 시 한 번만, 카드가 순서대로 올라오는 동작 */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); filter: blur(4px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+.rise { animation: rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@keyframes pulse-dot {
+  0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
+  100% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+}
+.live-dot { animation: pulse-dot 1.8s ease-out infinite; }
+
+::selection { background: #0e9aa0; color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .live-dot, .scan-pop { animation: none; }
+}
