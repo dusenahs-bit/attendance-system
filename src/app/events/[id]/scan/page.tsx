@@ -194,7 +194,7 @@ export default function ScanPage() {
                 onChange={handleChange}
                 onKeyDown={handleKeyDown}
                 onBlur={handleBlur}
-                className="w-full border-2 border-teal-100 bg-white rounded-2xl px-6 py-6 text-3xl font-mono text-gray-800 placeholder:text-gray-300 focus:outline-none focus:border-teal-400 focus:ring-4 focus:ring-teal-100"
+                className="w-full border-2 border-teal-100 bg-white rounded-2xl px-6 py-6 text-3xl font-mono text-ink placeholder:text-slate-300 focus:outline-none focus:border-art focus:ring-4 focus:ring-art/20"
                 placeholder="QR코드를 스캔하세요"
                 autoComplete="off"
               />
@@ -265,7 +265,7 @@ export default function ScanPage() {
         </div>
 
         <div className="mt-8">
-          <Link href={`/events/${id}`} className="text-sm text-teal-700/70 hover:text-teal-800">← 대시보드{eventName ? ` · ${eventName}` : ''}</Link>
+          <Link href={`/events/${id}`} className="inline-flex items-center rounded-full bg-white/70 backdrop-blur px-4 py-2 text-sm font-bold text-ink hover:bg-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-art">← 대시보드{eventName ? ` · ${eventName}` : ''}</Link>
         </div>
       </div>
     </div>

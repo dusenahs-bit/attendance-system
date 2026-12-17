@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { useParams } from 'next/navigation'
-import Link from 'next/link'
+import PageHeader from '@/components/PageHeader'
 import { createClient } from '@/lib/supabase'
 import { Participant, ScanLog, ScanType } from '@/types'
 
@@ -234,250 +234,241 @@ export default function ParticipantsPage() {
   }
 
   const statusColor: Record<string, string> = {
-    '내부': 'bg-green-100 text-green-700',
-    '외부': 'bg-red-100 text-red-700',
-    '미입장': 'bg-gray-100 text-gray-500',
+    '내부': 'bg-emerald-50 text-emerald-700',
+    '외부': 'bg-rose-50 text-rose-700',
+    '미입장': 'bg-slate-100 text-slate-500',
   }
 
   const fmtTime = (dt: string | null) =>
     dt ? new Date(dt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '-'
 
+  const insideN = rows.filter(r => r.status === '내부').length
+  const outsideN = rows.filter(r => r.status === '외부').length
+  const notYetN = rows.filter(r => r.status === '미입장').length
+
+  const card =
+    'bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(6,47,51,0.04),0_8px_24px_-12px_rgba(6,47,51,0.12)]'
+  const headBtn =
+    'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold active:scale-[0.97] transition-[background-color,color,transform] duration-200 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
+  const inputCls =
+    'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-slate-400 focus:outline-none focus:border-art focus:ring-4 focus:ring-art/20 transition-shadow'
+  const th = 'px-3 py-3 text-left text-xs font-bold text-slate-500 whitespace-nowrap'
+
+  const stats = [
+    { label: '전체', value: participants.length, num: 'text-ink', box: 'bg-white border-slate-200/80' },
+    { label: '현재 내부', value: insideN, num: 'text-emerald-700', box: 'bg-emerald-50/70 border-emerald-200/70' },
+    { label: '외부', value: outsideN, num: 'text-rose-600', box: 'bg-rose-50/70 border-rose-200/70' },
+    { label: '미입장', value: notYetN, num: 'text-slate-500', box: 'bg-slate-100/70 border-slate-200' },
+  ]
+
   return (
-    <div className="max-w-7xl mx-auto p-6">
-      <div className="flex items-center gap-2 mb-6">
-        <Link href={`/events/${id}`} className="text-sm text-gray-500 hover:text-gray-700">← 대시보드</Link>
-      </div>
-
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-bold text-gray-900">참가자 명단</h1>
-          <p className="text-sm text-gray-500 mt-0.5">{eventName}{eventDate && <span className="ml-2 text-gray-400">· {eventDate}</span>}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-500">{participants.length}명</span>
-          <button
-            onClick={loadData}
-            className="border border-gray-300 text-gray-700 px-3 py-1.5 rounded-lg text-sm hover:bg-gray-50"
-          >
-            새로고침
-          </button>
-          <button
-            onClick={downloadExcel}
-            disabled={downloading}
-            className="bg-green-600 text-white px-3 py-1.5 rounded-lg text-sm hover:bg-green-700 disabled:opacity-50 font-medium"
-          >
-            {downloading ? '다운로드 중...' : '엑셀 다운로드'}
-          </button>
-          <button
-            onClick={() => { setShowAddForm(true); setEditId(null); setForm(emptyForm) }}
-            className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm hover:bg-blue-700 font-medium"
-          >
-            + 개별 추가
-          </button>
-        </div>
-      </div>
-
-      {/* 현황 카드 */}
-      {!loading && participants.length > 0 && (
-        <div className="mb-6">
-          <div className="grid grid-cols-4 gap-3 mb-3">
-            <div className="bg-white rounded-xl border border-gray-200 p-4 text-center">
-              <div className="text-2xl font-bold text-gray-800">{participants.length}</div>
-              <div className="text-xs text-gray-500 mt-1">전체</div>
-            </div>
-            <div className="bg-green-50 rounded-xl border border-green-200 p-4 text-center">
-              <div className="text-2xl font-bold text-green-700">{rows.filter(r => r.status === '내부').length}</div>
-              <div className="text-xs text-green-600 mt-1">현재 내부</div>
-            </div>
-            <div className="bg-red-50 rounded-xl border border-red-200 p-4 text-center">
-              <div className="text-2xl font-bold text-red-600">{rows.filter(r => r.status === '외부').length}</div>
-              <div className="text-xs text-red-500 mt-1">외부</div>
-            </div>
-            <div className="bg-gray-50 rounded-xl border border-gray-200 p-4 text-center">
-              <div className="text-2xl font-bold text-gray-500">{rows.filter(r => r.status === '미입장').length}</div>
-              <div className="text-xs text-gray-400 mt-1">미입장</div>
-            </div>
-          </div>
-          {rows.filter(r => r.status === '내부').length > 0 && (
-            <button
-              onClick={forceExitAll}
-              className="w-full bg-red-600 text-white py-2.5 rounded-xl text-sm font-medium hover:bg-red-700"
-            >
-              내부 인원 전체 퇴장 처리 ({rows.filter(r => r.status === '내부').length}명)
+    <div className="min-h-screen">
+      <PageHeader
+        wide
+        backHref={`/events/${id}`}
+        backLabel="대시보드"
+        title="참가자 명단"
+        meta={
+          <>
+            {eventName}
+            {eventDate && <span className="ml-2 text-white/50">· {eventDate}</span>}
+            <span className="ml-2 text-white/50 tabular-nums">· {participants.length}명</span>
+          </>
+        }
+        actions={
+          <>
+            <button onClick={loadData} className={`${headBtn} bg-white/10 text-white hover:bg-white/20`}>새로고침</button>
+            <button onClick={downloadExcel} disabled={downloading} className={`${headBtn} bg-white/10 text-white hover:bg-white/20`}>
+              {downloading ? '다운로드 중…' : '엑셀 다운로드'}
             </button>
-          )}
-          {rows.some(r => r.scan_count > 0) && (
             <button
-              onClick={resetScanLogs}
-              className="w-full mt-2 border border-red-300 text-red-600 py-2.5 rounded-xl text-sm font-medium hover:bg-red-50"
+              onClick={() => { setShowAddForm(true); setEditId(null); setForm(emptyForm) }}
+              className={`${headBtn} bg-art text-white hover:bg-white hover:text-ink`}
             >
-              출입기록 전체 초기화
+              + 개별 추가
             </button>
-          )}
-        </div>
-      )}
+          </>
+        }
+      />
 
-      {/* 개별 추가/수정 폼 */}
-      {showAddForm && (
-        <div className="bg-white rounded-xl shadow-sm border-2 border-blue-200 p-5 mb-6">
-          <h2 className="font-medium text-gray-800 mb-4">{editId ? '참가자 수정' : '참가자 개별 추가'}</h2>
-          <form onSubmit={handleSave} className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">번호</label>
-              <input
-                type="number"
-                value={form.number}
-                onChange={e => setForm({ ...form, number: e.target.value })}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="자동"
-              />
+      <main className="relative max-w-7xl mx-auto px-5 sm:px-8 -mt-8 pb-20 space-y-6">
+        {/* 현황 카드 */}
+        {!loading && participants.length > 0 && (
+          <section className="rise" style={{ animationDelay: '120ms' }}>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {stats.map(s => (
+                <div key={s.label} className={`rounded-2xl border p-5 shadow-[0_8px_24px_-14px_rgba(6,47,51,0.18)] ${s.box}`}>
+                  <div className="text-sm font-bold text-slate-500">{s.label}</div>
+                  <div className={`mt-1 text-4xl font-black tabular-nums ${s.num}`}>{s.value.toLocaleString()}</div>
+                </div>
+              ))}
             </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">이름 *</label>
-              <input
-                type="text"
-                required
-                value={form.name}
-                onChange={e => setForm({ ...form, name: e.target.value })}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="홍길동"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">소속</label>
-              <input
-                type="text"
-                value={form.organization}
-                onChange={e => setForm({ ...form, organization: e.target.value })}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="강남의원"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">바코드 *</label>
-              <input
-                type="text"
-                required
-                value={form.barcode}
-                onChange={e => setForm({ ...form, barcode: e.target.value })}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="20260000000001"
-              />
-            </div>
-            <div className="col-span-2 flex gap-2 pt-1">
-              <button type="button" onClick={cancelForm} className="flex-1 border border-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm hover:bg-gray-50">
-                취소
-              </button>
-              <button type="submit" disabled={saving} className="flex-1 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50">
-                {saving ? '저장 중...' : editId ? '수정 완료' : '추가'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* 엑셀 업로드 */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 mb-6">
-        <h2 className="font-medium text-gray-800 mb-3">엑셀 업로드</h2>
-        <div
-          onClick={() => !uploading && fileRef.current?.click()}
-          onDragOver={e => { e.preventDefault(); setDragging(true) }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={handleDrop}
-          className={`border-2 border-dashed rounded-xl px-4 py-8 text-center cursor-pointer transition-colors ${
-            dragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 hover:border-blue-400 hover:bg-gray-50'
-          } ${uploading ? 'opacity-60 cursor-wait' : ''}`}
-        >
-          <p className="text-sm font-medium text-gray-700">
-            {uploading ? '업로드 중...' : '엑셀 파일을 여기에 드래그하거나 클릭해서 선택'}
-          </p>
-          <p className="text-xs text-gray-400 mt-1">
-            사용 열: 이름 / 소속 / 핸드폰 / 고유번호(바코드) · 이미 등록된 고유번호는 제외하고 새 인원만 추가됩니다.
-          </p>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".xlsx,.xls"
-            onChange={e => { const f = e.target.files?.[0]; if (f) uploadFile(f) }}
-            className="hidden"
-          />
-        </div>
-        {uploadMsg && (
-          <p className={`text-sm mt-3 ${uploadMsg.startsWith('✓') ? 'text-green-600' : 'text-red-600'}`}>
-            {uploadMsg}
-          </p>
+            {(insideN > 0 || rows.some(r => r.scan_count > 0)) && (
+              <div className="mt-3 flex flex-col sm:flex-row gap-2">
+                {insideN > 0 && (
+                  <button
+                    onClick={forceExitAll}
+                    className="flex-1 bg-rose-600 text-white py-3 rounded-xl text-sm font-bold hover:bg-rose-700 active:scale-[0.99] transition-[background-color,transform]"
+                  >
+                    내부 인원 전체 퇴장 처리 ({insideN}명)
+                  </button>
+                )}
+                {rows.some(r => r.scan_count > 0) && (
+                  <button
+                    onClick={resetScanLogs}
+                    className="flex-1 border border-rose-300 text-rose-600 bg-white py-3 rounded-xl text-sm font-bold hover:bg-rose-50 active:scale-[0.99] transition-[background-color,transform]"
+                  >
+                    출입기록 전체 초기화
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
         )}
-      </div>
 
-      {/* 참가자 목록 */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200">
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="font-medium text-gray-800">명단</h2>
-          {participants.length > 0 && (
-            <button onClick={clearParticipants} className="text-xs text-red-500 hover:text-red-700">
-              전체 삭제
-            </button>
+        {/* 개별 추가/수정 폼 */}
+        {showAddForm && (
+          <section className={`${card} rise p-6 border-art/40 ring-4 ring-art/10`}>
+            <h2 className="text-lg font-bold text-ink mb-4">{editId ? '참가자 수정' : '참가자 개별 추가'}</h2>
+            <form onSubmit={handleSave} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label className="block">
+                <span className="block text-sm font-bold text-slate-700 mb-1.5">번호</span>
+                <input type="number" value={form.number} onChange={e => setForm({ ...form, number: e.target.value })} className={inputCls} placeholder="자동" />
+              </label>
+              <label className="block">
+                <span className="block text-sm font-bold text-slate-700 mb-1.5">이름</span>
+                <input type="text" required autoFocus value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputCls} placeholder="홍길동" />
+              </label>
+              <label className="block">
+                <span className="block text-sm font-bold text-slate-700 mb-1.5">소속</span>
+                <input type="text" value={form.organization} onChange={e => setForm({ ...form, organization: e.target.value })} className={inputCls} placeholder="강남의원" />
+              </label>
+              <label className="block">
+                <span className="block text-sm font-bold text-slate-700 mb-1.5">바코드</span>
+                <input type="text" required value={form.barcode} onChange={e => setForm({ ...form, barcode: e.target.value })} className={`${inputCls} font-mono`} placeholder="20260000000001" />
+              </label>
+              <div className="sm:col-span-2 flex gap-3 pt-1">
+                <button type="button" onClick={cancelForm} className="flex-1 rounded-xl bg-slate-100 text-slate-700 px-4 py-3 text-sm font-bold hover:bg-slate-200 active:scale-[0.98] transition-[background-color,transform]">
+                  취소
+                </button>
+                <button type="submit" disabled={saving} className="flex-[1.4] rounded-xl bg-ink text-white px-4 py-3 text-sm font-bold hover:bg-art-700 disabled:opacity-50 active:scale-[0.98] transition-[background-color,transform]">
+                  {saving ? '저장 중…' : editId ? '수정 완료' : '추가'}
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        {/* 엑셀 업로드 */}
+        <section className={`${card} rise p-5 sm:p-6`} style={{ animationDelay: '180ms' }}>
+          <div
+            onClick={() => !uploading && fileRef.current?.click()}
+            onDragOver={e => { e.preventDefault(); setDragging(true) }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={handleDrop}
+            role="button"
+            tabIndex={0}
+            onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && !uploading) { e.preventDefault(); fileRef.current?.click() } }}
+            className={`flex flex-col sm:flex-row items-center gap-4 sm:gap-6 border-2 border-dashed rounded-2xl px-6 py-7 cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-art ${
+              dragging ? 'border-art bg-art-50' : 'border-slate-300 hover:border-art hover:bg-art-50/50'
+            } ${uploading ? 'opacity-60 cursor-wait' : ''}`}
+          >
+            <div className="shrink-0 w-12 h-12 rounded-xl bg-art-50 text-art-700 flex items-center justify-center">
+              <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+              </svg>
+            </div>
+            <div className="text-center sm:text-left">
+              <p className="text-base font-bold text-ink">
+                {uploading ? '업로드 중…' : '엑셀 파일을 여기로 끌어놓거나 클릭해서 선택'}
+              </p>
+              <p className="text-sm text-slate-500 mt-1">
+                사용 열: 이름 / 소속 / 핸드폰 / 고유번호(바코드) · 이미 등록된 고유번호는 제외하고 새 인원만 추가됩니다.
+              </p>
+            </div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".xlsx,.xls"
+              onChange={e => { const f = e.target.files?.[0]; if (f) uploadFile(f) }}
+              className="hidden"
+            />
+          </div>
+          {uploadMsg && (
+            <p className={`text-sm font-medium mt-3 ${uploadMsg.startsWith('✓') ? 'text-emerald-600' : 'text-rose-600'}`}>
+              {uploadMsg}
+            </p>
           )}
-        </div>
-        {loading ? (
-          <div className="text-center py-8 text-gray-400 text-sm">로딩 중...</div>
-        ) : rows.length === 0 ? (
-          <div className="text-center py-8 text-gray-400 text-sm">명단이 없습니다. 개별 추가하거나 엑셀을 업로드하세요.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500">번호</th>
-                  <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500">이름</th>
-                  <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500">소속</th>
-                  <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500">핸드폰</th>
-                  <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500">바코드</th>
-                  <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500">현재상태</th>
-                  <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500">최초입장</th>
-                  <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500">최종퇴장</th>
-                  <th className="px-3 py-2.5 text-right text-xs font-medium text-gray-500">내부체류</th>
-                  <th className="px-3 py-2.5 text-right text-xs font-medium text-gray-500">외부체류</th>
-                  <th className="px-3 py-2.5 text-right text-xs font-medium text-gray-500">스캔</th>
-                  <th className="px-3 py-2.5 text-xs font-medium text-gray-500"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {rows.map(r => (
-                  <tr key={r.id} className="hover:bg-gray-50">
-                    <td className="px-3 py-2 text-gray-500">{r.number}</td>
-                    <td className="px-3 py-2 font-medium text-gray-900">{r.name}</td>
-                    <td className="px-3 py-2 text-gray-600 text-xs">{r.organization}</td>
-                    <td className="px-3 py-2 text-gray-600 text-xs whitespace-nowrap">{r.phone}</td>
-                    <td className="px-3 py-2 text-gray-400 font-mono text-xs">{r.barcode}</td>
-                    <td className="px-3 py-2">
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusColor[r.status]}`}>
-                        {r.status}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-gray-500 text-xs">{fmtTime(r.first_entry)}</td>
-                    <td className="px-3 py-2 text-gray-500 text-xs">{fmtTime(r.last_exit)}</td>
-                    <td className="px-3 py-2 text-right font-medium text-gray-700 text-xs">
-                      {r.status === '미입장' ? '-' : r.inside_minutes > 0 ? minutesToHHMM(r.inside_minutes) : '0분'}
-                    </td>
-                    <td className="px-3 py-2 text-right text-gray-500 text-xs">
-                      {r.outside_minutes > 0 ? minutesToHHMM(r.outside_minutes) : '-'}
-                    </td>
-                    <td className="px-3 py-2 text-right text-gray-400 text-xs">{r.scan_count}</td>
-                    <td className="px-3 py-2 text-right whitespace-nowrap">
-                      {r.status === '내부' && (
-                        <button onClick={() => forceExit(r.barcode)} className="text-xs text-orange-500 hover:text-orange-700 mr-2">퇴장</button>
-                      )}
-                      <button onClick={() => startEdit(r)} className="text-xs text-blue-500 hover:text-blue-700 mr-2">수정</button>
-                      <button onClick={() => deleteParticipant(r.id, r.barcode)} className="text-xs text-red-400 hover:text-red-600">삭제</button>
-                    </td>
+        </section>
+
+        {/* 참가자 목록 */}
+        <section className={`${card} rise`} style={{ animationDelay: '240ms' }}>
+          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h2 className="text-lg font-bold text-ink">명단</h2>
+            {participants.length > 0 && (
+              <button onClick={clearParticipants} className="text-sm font-medium text-slate-400 hover:text-rose-600 transition-colors">
+                전체 삭제
+              </button>
+            )}
+          </div>
+          {loading ? (
+            <div className="text-center py-14 text-slate-400">불러오는 중…</div>
+          ) : rows.length === 0 ? (
+            <div className="text-center py-14 text-slate-400">명단이 없습니다. 개별 추가하거나 엑셀을 업로드하세요.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50/80">
+                  <tr>
+                    <th className={th}>번호</th>
+                    <th className={th}>이름</th>
+                    <th className={th}>소속</th>
+                    <th className={th}>핸드폰</th>
+                    <th className={th}>바코드</th>
+                    <th className={th}>현재상태</th>
+                    <th className={th}>최초입장</th>
+                    <th className={th}>최종퇴장</th>
+                    <th className={`${th} text-right`}>내부체류</th>
+                    <th className={`${th} text-right`}>외부체류</th>
+                    <th className={`${th} text-right`}>스캔</th>
+                    <th className={th}></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {rows.map(r => (
+                    <tr key={r.id} className="hover:bg-art-50/40 transition-colors">
+                      <td className="px-3 py-3 text-slate-400 tabular-nums">{r.number}</td>
+                      <td className="px-3 py-3 font-bold text-ink whitespace-nowrap">{r.name}</td>
+                      <td className="px-3 py-3 text-slate-600">{r.organization}</td>
+                      <td className="px-3 py-3 text-slate-600 whitespace-nowrap tabular-nums">{r.phone}</td>
+                      <td className="px-3 py-3 text-slate-400 font-mono text-xs tabular-nums whitespace-nowrap">{r.barcode}</td>
+                      <td className="px-3 py-3">
+                        <span className={`text-xs px-2.5 py-1 rounded-full font-bold whitespace-nowrap ${statusColor[r.status]}`}>{r.status}</span>
+                      </td>
+                      <td className="px-3 py-3 text-slate-500 tabular-nums whitespace-nowrap">{fmtTime(r.first_entry)}</td>
+                      <td className="px-3 py-3 text-slate-500 tabular-nums whitespace-nowrap">{fmtTime(r.last_exit)}</td>
+                      <td className="px-3 py-3 text-right font-bold text-ink whitespace-nowrap tabular-nums">
+                        {r.status === '미입장' ? '-' : r.inside_minutes > 0 ? minutesToHHMM(r.inside_minutes) : '0분'}
+                      </td>
+                      <td className="px-3 py-3 text-right text-slate-500 whitespace-nowrap tabular-nums">
+                        {r.outside_minutes > 0 ? minutesToHHMM(r.outside_minutes) : '-'}
+                      </td>
+                      <td className="px-3 py-3 text-right text-slate-400 tabular-nums">{r.scan_count}</td>
+                      <td className="px-3 py-3 text-right whitespace-nowrap">
+                        {r.status === '내부' && (
+                          <button onClick={() => forceExit(r.barcode)} className="text-sm font-medium text-amber-600 hover:text-amber-800 mr-3">퇴장</button>
+                        )}
+                        <button onClick={() => startEdit(r)} className="text-sm font-medium text-art-700 hover:text-ink mr-3">수정</button>
+                        <button onClick={() => deleteParticipant(r.id, r.barcode)} className="text-sm font-medium text-slate-400 hover:text-rose-600">삭제</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </main>
     </div>
   )
 }
