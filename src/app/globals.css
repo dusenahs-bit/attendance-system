@@ -26,3 +26,30 @@
 @media (prefers-reduced-motion: reduce) {
   .rise, .live-dot, .scan-pop { animation: none; }
 }
+
+/* 스캔 결과: 상태색 면이 들어올 때 한 번만 밝았다가 정착 */
+@keyframes scan-in {
+  from { filter: brightness(1.35); }
+  to { filter: brightness(1); }
+}
+.scan-in { animation: scan-in 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* 모든 버튼: 누르는 즉시 반응 */
+button { transition-property: transform, background-color, color, border-color, box-shadow, opacity; transition-duration: 100ms; transition-timing-function: ease-out; }
+button:not(:disabled):active { transform: scale(0.97); }
+
+/* 접근성 설정 대응 */
+@media (prefers-reduced-motion: reduce) {
+  .scan-in { animation: none; }
+  button:not(:disabled):active { transform: none; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [class*="backdrop-blur"] { backdrop-filter: none !important; }
+  [class*="bg-white/"] { background-color: #fff !important; }
+  [class*="bg-ink/"] { background-color: #062f33 !important; }
+}
+@media (prefers-contrast: more) {
+  [class*="border-slate"], [class*="border-ink"] { border-color: #062f33 !important; }
+  [class*="text-slate-4"], [class*="text-slate-5"], [class*="text-ink/"] { color: #062f33 !important; }
+}

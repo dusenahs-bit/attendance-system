@@ -139,16 +139,16 @@ export default function ScanPage() {
     }
   }
 
-  const accent: Record<ScanType, { badge: string; card: string }> = {
-    '입장': { badge: 'bg-emerald-600', card: 'border-emerald-300 bg-emerald-50' },
-    '퇴장': { badge: 'bg-rose-600', card: 'border-rose-300 bg-rose-50' },
-    '재입장': { badge: 'bg-sky-600', card: 'border-sky-300 bg-sky-50' },
+  const solid: Record<ScanType, string> = {
+    '입장': 'bg-emerald-700',
+    '퇴장': 'bg-rose-700',
+    '재입장': 'bg-sky-700',
   }
 
-  const chip: Record<ScanType, string> = {
-    '입장': 'bg-emerald-50 text-emerald-700',
-    '퇴장': 'bg-rose-50 text-rose-700',
-    '재입장': 'bg-sky-50 text-sky-700',
+  const tone: Record<ScanType, string> = {
+    '입장': 'text-emerald-700',
+    '퇴장': 'text-rose-700',
+    '재입장': 'text-sky-700',
   }
 
   const fmtTime = (iso: string, withSec = false) =>
@@ -158,9 +158,9 @@ export default function ScanPage() {
       ...(withSec ? { second: '2-digit' } : {}),
     })
 
-  const panel = 'rounded-2xl bg-white/95 border border-ink/10 shadow-[0_8px_24px_-12px_rgba(6,47,51,0.18)]'
+  const busy = isProcessing || queueSize > 0
   const warn = (
-    <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg viewBox="0 0 24 24" className="w-6 h-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M12 3.5 2.5 20h19L12 3.5zM12 10v4.5M12 17.5v.01" />
     </svg>
   )
@@ -176,114 +176,108 @@ export default function ScanPage() {
       }}
     >
       <div className="max-w-7xl mx-auto px-6 pb-12" style={{ paddingTop: 'max(18vw, 150px)' }}>
-        <div className="grid lg:grid-cols-5 gap-6 items-start">
-          <div className="lg:col-span-3 space-y-6">
-            {/* 스캔 입력 */}
-            <div className={`${panel} p-8`}>
-              <div className="flex items-center justify-between mb-4 min-h-8">
-                <div className="flex items-center gap-3">
-                  <span
-                    className={`h-3 w-3 rounded-full transition-colors duration-200 ${isProcessing || queueSize > 0 ? 'bg-amber-500' : 'bg-art'}`}
-                    aria-hidden
-                  />
-                  <label htmlFor="scan-input" className="text-lg font-bold text-ink">
-                    스캔 대기 중
-                  </label>
-                </div>
-                {(isProcessing || queueSize > 0) && (
-                  <span className="text-sm bg-amber-50 text-amber-700 px-3 py-1 rounded-full font-bold tabular-nums">
-                    {queueSize > 0 ? `대기 ${queueSize}명` : '처리 중'}
+        <div className="grid lg:grid-cols-[minmax(0,1fr)_26rem] gap-6 items-start">
+          <div className="space-y-4">
+            {/* 스캔 입력: 한 줄짜리 바 */}
+            <div>
+              <label
+                htmlFor="scan-input"
+                className="flex items-center gap-4 rounded-lg bg-white border border-ink/20 px-5 focus-within:border-art focus-within:ring-4 focus-within:ring-art/20 transition-[border-color,box-shadow] duration-200"
+              >
+                <span
+                  className={`h-3 w-3 shrink-0 rounded-full transition-colors duration-150 ${busy ? 'bg-amber-500' : 'bg-art'}`}
+                  aria-hidden
+                />
+                <input
+                  id="scan-input"
+                  ref={inputRef}
+                  type="text"
+                  value={inputValue}
+                  onChange={handleChange}
+                  onKeyDown={handleKeyDown}
+                  onBlur={handleBlur}
+                  className="min-w-0 flex-1 bg-transparent py-5 text-3xl font-mono tabular-nums text-ink placeholder:text-slate-400 focus:outline-none"
+                  placeholder="스캔 대기 중"
+                  autoComplete="off"
+                />
+                {busy && (
+                  <span className="shrink-0 font-mono text-base text-amber-700 tabular-nums">
+                    {queueSize > 0 ? `대기 ${queueSize}` : '처리 중'}
                   </span>
                 )}
-              </div>
-              <input
-                id="scan-input"
-                ref={inputRef}
-                type="text"
-                value={inputValue}
-                onChange={handleChange}
-                onKeyDown={handleKeyDown}
-                onBlur={handleBlur}
-                className="w-full border border-slate-300 bg-white rounded-xl px-6 py-6 text-3xl font-mono tabular-nums text-ink placeholder:text-slate-300 focus:outline-none focus:border-art focus:ring-4 focus:ring-art/20 transition-[border-color,box-shadow] duration-200"
-                placeholder="QR코드 또는 바코드"
-                autoComplete="off"
-              />
-              <p className="text-sm text-slate-500 mt-4 leading-relaxed">
-                USB 스캐너로 스캔하면 입장, 퇴장, 재입장이 자동으로 처리됩니다.
-              </p>
+              </label>
+              <p className="mt-2 px-1 text-sm text-ink/70">USB 스캐너로 스캔하면 입장, 퇴장, 재입장이 자동으로 처리됩니다.</p>
             </div>
 
-            {/* 마지막 스캔 결과 */}
+            {/* 마지막 스캔 결과: 면 전체가 상태색 */}
             {lastResult ? (
-              <div
+              <section
                 key={`${lastResult.barcode}-${lastResult.scanned_at}`}
-                className={`scan-pop rounded-2xl border-2 p-8 shadow-[0_8px_24px_-12px_rgba(6,47,51,0.2)] ${
-                  !lastResult.found ? 'border-amber-300 bg-amber-50' : accent[lastResult.scan_type].card
+                aria-live="polite"
+                className={`scan-in flex min-h-[22rem] flex-col justify-between rounded-lg p-8 sm:p-10 ${
+                  !lastResult.found ? 'bg-amber-400 text-ink' : `${solid[lastResult.scan_type]} text-white`
                 }`}
               >
-                <div className="flex items-start justify-between gap-6">
-                  <div className="min-w-0">
-                    <div className="text-6xl xl:text-7xl font-bold text-ink tracking-[-0.02em] leading-[1.1] [text-wrap:balance]">
-                      {lastResult.name}
-                    </div>
-                    {lastResult.organization && (
-                      <div className="text-2xl text-slate-600 mt-3">{lastResult.organization}</div>
-                    )}
-                    <div className="text-base text-slate-500 mt-2 font-mono tabular-nums">{lastResult.barcode}</div>
-                  </div>
-                  <div className={`shrink-0 text-3xl font-bold px-8 py-3 rounded-full text-white ${accent[lastResult.scan_type].badge}`}>
-                    {lastResult.scan_type}
-                  </div>
+                <div className="flex items-baseline justify-between gap-4">
+                  <span className="text-4xl font-bold">{!lastResult.found ? '명단 없음' : lastResult.scan_type}</span>
+                  <span className="font-mono text-xl tabular-nums opacity-90">{fmtTime(lastResult.scanned_at, true)}</span>
                 </div>
-                <div className="flex items-center justify-between gap-4 mt-6 pt-5 border-t border-ink/10 text-lg text-slate-600">
-                  <span className="tabular-nums">{fmtTime(lastResult.scanned_at, true)}</span>
+                <div className="py-8">
+                  <div className="text-6xl xl:text-8xl font-bold leading-[1.05] tracking-[-0.02em] [text-wrap:balance]">
+                    {lastResult.name}
+                  </div>
+                  {lastResult.organization && <div className="mt-4 text-2xl opacity-90">{lastResult.organization}</div>}
+                </div>
+                <div className="flex items-center justify-between gap-4 border-t border-current/30 pt-4 text-lg">
+                  <span className="font-mono tabular-nums">{lastResult.barcode}</span>
                   {lastResult.failed && (
-                    <span className="inline-flex items-center gap-2 text-rose-700 font-bold">{warn}저장 실패, 다시 스캔해 주세요</span>
+                    <span className="inline-flex items-center gap-2 font-bold">{warn}저장 실패, 다시 스캔해 주세요</span>
                   )}
                   {!lastResult.found && !lastResult.failed && (
-                    <span className="inline-flex items-center gap-2 text-amber-700 font-bold">{warn}명단에 없는 코드입니다</span>
+                    <span className="inline-flex items-center gap-2 font-bold">{warn}명단에 없는 코드입니다</span>
                   )}
                 </div>
-              </div>
+              </section>
             ) : (
-              <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white/80 p-12 text-center">
-                <div className="text-2xl font-bold text-ink">스캔을 기다리고 있습니다</div>
-                <p className="text-base text-slate-500 mt-2">스캔하면 참가자 정보가 여기에 크게 표시됩니다.</p>
-              </div>
+              <section className="flex min-h-[22rem] flex-col justify-center rounded-lg border border-ink/15 bg-white/90 p-8 sm:p-10">
+                <div className="text-4xl font-bold text-ink">스캔을 기다리고 있습니다</div>
+                <p className="mt-3 text-lg text-ink/70">스캔하면 이름과 소속이 이 자리에 크게 표시됩니다.</p>
+              </section>
             )}
           </div>
 
-          {/* 최근 스캔 목록 */}
-          <div className={`lg:col-span-2 ${panel} overflow-hidden`}>
-            <div className="px-6 py-4 border-b border-ink/10 flex items-center justify-between">
+          {/* 최근 스캔: 줄 맞춘 목록 */}
+          <aside className="rounded-lg border border-ink/15 bg-white/95">
+            <div className="flex items-baseline justify-between border-b border-ink/15 px-5 py-3">
               <h2 className="text-lg font-bold text-ink">최근 스캔</h2>
-              <span className="text-sm text-slate-500 tabular-nums">{recentResults.length}건</span>
+              <span className="font-mono text-sm tabular-nums text-ink/70">{recentResults.length}</span>
             </div>
             {recentResults.length === 0 ? (
-              <div className="px-6 py-12 text-center text-base text-slate-400">아직 스캔 기록이 없습니다</div>
+              <div className="px-5 py-10 text-base text-ink/60">아직 스캔 기록이 없습니다</div>
             ) : (
-              <div className="divide-y divide-ink/10">
+              <ul>
                 {recentResults.map((r, i) => (
-                  <div key={`${r.barcode}-${r.scanned_at}-${i}`} className="px-6 py-4 flex items-center justify-between gap-4">
-                    <div className="min-w-0">
-                      <div className="text-xl font-bold text-ink truncate">{r.name}</div>
-                      {r.organization && <div className="text-sm text-slate-500 truncate">{r.organization}</div>}
-                    </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className={`text-sm px-3 py-1 rounded-full font-bold ${chip[r.scan_type]}`}>{r.scan_type}</span>
-                      <span className="text-sm text-slate-500 tabular-nums">{fmtTime(r.scanned_at)}</span>
-                    </div>
-                  </div>
+                  <li
+                    key={`${r.barcode}-${r.scanned_at}-${i}`}
+                    className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-ink/10 px-5 py-3 last:border-b-0"
+                  >
+                    <span className={`text-base font-bold ${tone[r.scan_type]}`}>{r.scan_type}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-xl font-bold text-ink">{r.name}</span>
+                      {r.organization && <span className="block truncate text-sm text-ink/70">{r.organization}</span>}
+                    </span>
+                    <span className="font-mono text-sm tabular-nums text-ink/70">{fmtTime(r.scanned_at)}</span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
-          </div>
+          </aside>
         </div>
 
         <div className="mt-8">
           <Link
             href={`/events/${id}`}
-            className="inline-flex items-center rounded-full bg-white/80 px-4 py-2 text-sm font-bold text-ink hover:bg-white transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-art"
+            className="inline-flex items-center rounded-lg bg-white/90 px-4 py-2 text-sm font-bold text-ink hover:bg-white transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-art"
           >
             ← 대시보드{eventName ? ` · ${eventName}` : ''}
           </Link>
