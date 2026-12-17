@@ -92,7 +92,7 @@ export default function ScanPage() {
         }
 
         setLastResult(result)
-        setRecentResults(prev => [result, ...prev.slice(0, 9)])
+        setRecentResults(prev => [result, ...prev.slice(0, 5)])
       } catch {
         // 개별 스캔 실패 시 다음으로 진행
       }
