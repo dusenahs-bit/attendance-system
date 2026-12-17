@@ -3,8 +3,8 @@ import type { Metadata } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: '출입 관리 시스템',
-  description: '행사 참가자 출입 관리 시스템',
+  title: '파마리서치 출결',
+  description: '파마리서치 행사 참가자 출결 관리 시스템',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
