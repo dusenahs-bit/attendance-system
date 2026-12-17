@@ -67,6 +67,7 @@ export default function ParticipantsPage() {
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const supabase = createClient()
 
@@ -97,9 +98,11 @@ export default function ParticipantsPage() {
     loadData()
   }, [id, loadData])
 
-  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
+  async function uploadFile(file: File) {
+    if (!/\.xlsx?$/i.test(file.name)) {
+      setUploadMsg('오류: 엑셀 파일(.xlsx, .xls)만 업로드할 수 있습니다.')
+      return
+    }
     setUploading(true)
     setUploadMsg('')
     try {
@@ -109,7 +112,7 @@ export default function ParticipantsPage() {
       const res = await fetch('/api/participants/upload', { method: 'POST', body: formData })
       const result = await res.json()
       if (res.ok) {
-        setUploadMsg(`✓ ${result.count}명 업로드 완료`)
+        setUploadMsg(`✓ ${result.added}명 추가, 중복 ${result.skipped}명 제외`)
         loadData()
       } else {
         setUploadMsg(`오류: ${result.error}`)
@@ -120,6 +123,14 @@ export default function ParticipantsPage() {
       setUploading(false)
       if (fileRef.current) fileRef.current.value = ''
     }
+  }
+
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault()
+    setDragging(false)
+    if (uploading) return
+    const file = e.dataTransfer.files?.[0]
+    if (file) uploadFile(file)
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -349,27 +360,34 @@ export default function ParticipantsPage() {
       {/* 엑셀 업로드 */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 mb-6">
         <h2 className="font-medium text-gray-800 mb-3">엑셀 업로드</h2>
-        <div className="bg-gray-50 rounded-lg p-3 mb-3 text-xs text-gray-600">
-          <p className="font-medium mb-1">엑셀 파일 형식 (헤더 필수)</p>
-          <p>번호 | 이름 | 소속 | 바코드</p>
-          <p className="mt-1 text-gray-400">기존 명단은 유지되고 새 데이터가 추가됩니다 (바코드 중복 시 덮어씀).</p>
-        </div>
-        <div className="flex items-center gap-3">
+        <div
+          onClick={() => !uploading && fileRef.current?.click()}
+          onDragOver={e => { e.preventDefault(); setDragging(true) }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={handleDrop}
+          className={`border-2 border-dashed rounded-xl px-4 py-8 text-center cursor-pointer transition-colors ${
+            dragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 hover:border-blue-400 hover:bg-gray-50'
+          } ${uploading ? 'opacity-60 cursor-wait' : ''}`}
+        >
+          <p className="text-sm font-medium text-gray-700">
+            {uploading ? '업로드 중...' : '엑셀 파일을 여기에 드래그하거나 클릭해서 선택'}
+          </p>
+          <p className="text-xs text-gray-400 mt-1">
+            사용 열: 이름 / 소속 / 핸드폰 / 고유번호(바코드) · 이미 등록된 고유번호는 제외하고 새 인원만 추가됩니다.
+          </p>
           <input
             ref={fileRef}
             type="file"
             accept=".xlsx,.xls"
-            onChange={handleFileUpload}
-            disabled={uploading}
-            className="text-sm text-gray-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:text-sm file:cursor-pointer hover:file:bg-blue-700"
+            onChange={e => { const f = e.target.files?.[0]; if (f) uploadFile(f) }}
+            className="hidden"
           />
-          {uploading && <span className="text-sm text-gray-500">업로드 중...</span>}
-          {uploadMsg && (
-            <span className={`text-sm ${uploadMsg.startsWith('✓') ? 'text-green-600' : 'text-red-600'}`}>
-              {uploadMsg}
-            </span>
-          )}
         </div>
+        {uploadMsg && (
+          <p className={`text-sm mt-3 ${uploadMsg.startsWith('✓') ? 'text-green-600' : 'text-red-600'}`}>
+            {uploadMsg}
+          </p>
+        )}
       </div>
 
       {/* 참가자 목록 */}
@@ -394,6 +412,7 @@ export default function ParticipantsPage() {
                   <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500">번호</th>
                   <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500">이름</th>
                   <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500">소속</th>
+                  <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500">핸드폰</th>
                   <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500">바코드</th>
                   <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500">현재상태</th>
                   <th className="px-3 py-2.5 text-left text-xs font-medium text-gray-500">최초입장</th>
@@ -410,6 +429,7 @@ export default function ParticipantsPage() {
                     <td className="px-3 py-2 text-gray-500">{r.number}</td>
                     <td className="px-3 py-2 font-medium text-gray-900">{r.name}</td>
                     <td className="px-3 py-2 text-gray-600 text-xs">{r.organization}</td>
+                    <td className="px-3 py-2 text-gray-600 text-xs whitespace-nowrap">{r.phone}</td>
                     <td className="px-3 py-2 text-gray-400 font-mono text-xs">{r.barcode}</td>
                     <td className="px-3 py-2">
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusColor[r.status]}`}>

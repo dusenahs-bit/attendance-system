@@ -12,6 +12,7 @@ export interface Participant {
   number: number
   name: string
   organization: string
+  phone: string
   barcode: string
   created_at: string
 }

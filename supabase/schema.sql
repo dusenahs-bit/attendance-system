@@ -14,6 +14,7 @@ create table if not exists participants (
   number integer not null,
   name text not null,
   organization text not null default '',
+  phone text not null default '',
   barcode text not null,
   created_at timestamptz default now(),
   unique(event_id, barcode)
