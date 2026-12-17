@@ -130,101 +130,134 @@ export default function ScanPage() {
     }
   }
 
-  const scanTypeStyle: Record<ScanType, string> = {
-    '입장': 'bg-green-600',
-    '퇴장': 'bg-red-600',
-    '재입장': 'bg-blue-600',
+  const accent: Record<ScanType, { badge: string; card: string; glow: string }> = {
+    '입장': { badge: 'bg-emerald-500', card: 'border-emerald-300 bg-emerald-50/90', glow: 'shadow-emerald-200' },
+    '퇴장': { badge: 'bg-rose-500', card: 'border-rose-300 bg-rose-50/90', glow: 'shadow-rose-200' },
+    '재입장': { badge: 'bg-sky-500', card: 'border-sky-300 bg-sky-50/90', glow: 'shadow-sky-200' },
   }
 
-  const cardBg: Record<ScanType, string> = {
-    '입장': 'bg-green-50 border-green-300',
-    '퇴장': 'bg-red-50 border-red-300',
-    '재입장': 'bg-blue-50 border-blue-300',
+  const chip: Record<ScanType, string> = {
+    '입장': 'bg-emerald-100 text-emerald-700',
+    '퇴장': 'bg-rose-100 text-rose-700',
+    '재입장': 'bg-sky-100 text-sky-700',
   }
+
+  const fmtTime = (iso: string, withSec = false) =>
+    new Date(iso).toLocaleTimeString('ko-KR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      ...(withSec ? { second: '2-digit' } : {}),
+    })
 
   return (
-    <div className="max-w-xl mx-auto p-6">
-      <div className="flex items-center gap-2 mb-6">
-        <Link href={`/events/${id}`} className="text-sm text-gray-500 hover:text-gray-700">← 대시보드</Link>
-      </div>
-
-      <h1 className="text-xl font-bold text-gray-900 mb-1">스캔</h1>
-      <p className="text-sm text-gray-500 mb-6">{eventName}</p>
-
-      {/* 스캔 입력 */}
-      <div className="bg-white rounded-xl shadow-sm border-2 border-blue-300 p-6 mb-4">
-        <div className="flex items-center justify-between mb-2">
-          <label className="text-sm font-medium text-gray-700">바코드 스캔</label>
-          {(isProcessing || queueSize > 0) && (
-            <span className="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full font-medium">
-              {queueSize > 0 ? `대기 ${queueSize}명` : '처리 중...'}
-            </span>
-          )}
-        </div>
-        <input
-          ref={inputRef}
-          type="text"
-          value={inputValue}
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          onBlur={handleBlur}
-          className="w-full border border-gray-300 rounded-lg px-4 py-3 text-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
-          placeholder="바코드를 스캔하세요..."
-          autoComplete="off"
-        />
-        <p className="text-xs text-gray-400 mt-2">USB 바코드 스캐너로 스캔하면 자동 처리됩니다.</p>
-      </div>
-
-      {/* 마지막 스캔 결과 */}
-      {lastResult && (
-        <div className={`rounded-xl border-2 p-5 mb-4 ${!lastResult.found ? 'bg-yellow-50 border-yellow-300' : cardBg[lastResult.scan_type]}`}>
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="text-2xl font-bold text-gray-900">{lastResult.name}</div>
-              {lastResult.organization && (
-                <div className="text-sm text-gray-600 mt-0.5">{lastResult.organization}</div>
-              )}
-              <div className="text-xs text-gray-400 mt-1">{lastResult.barcode}</div>
-            </div>
-            <div className={`text-lg font-bold px-3 py-1 rounded-full text-white ${scanTypeStyle[lastResult.scan_type]}`}>
-              {lastResult.scan_type}
-            </div>
-          </div>
-          <div className="text-xs text-gray-500 mt-3">
-            {new Date(lastResult.scanned_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-            {!lastResult.found && <span className="ml-2 text-yellow-700 font-medium">⚠ 명단에 없는 바코드</span>}
-          </div>
-        </div>
-      )}
-
-      {/* 최근 스캔 목록 */}
-      {recentResults.length > 1 && (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200">
-          <div className="px-4 py-3 border-b border-gray-100">
-            <h2 className="text-sm font-medium text-gray-700">이전 스캔</h2>
-          </div>
-          <div className="divide-y divide-gray-100">
-            {recentResults.slice(1).map((r, i) => (
-              <div key={i} className="px-4 py-2.5 flex items-center justify-between">
-                <div>
-                  <span className="text-sm font-medium text-gray-800">{r.name}</span>
-                  {r.organization && <span className="text-xs text-gray-400 ml-2">{r.organization}</span>}
-                </div>
+    <div
+      className="min-h-screen bg-white"
+      style={{
+        backgroundImage: 'url(/scan-bg.jpg)',
+        backgroundSize: '100% auto',
+        backgroundRepeat: 'no-repeat',
+        backgroundPosition: 'top center',
+      }}
+    >
+      <div className="max-w-5xl mx-auto px-5 pb-10" style={{ paddingTop: 'max(18vw, 150px)' }}>
+        <div className="grid lg:grid-cols-5 gap-5 items-start">
+          <div className="lg:col-span-3 space-y-5">
+            {/* 스캔 입력 */}
+            <div className="rounded-3xl bg-white/90 backdrop-blur border-2 border-teal-300 shadow-lg shadow-teal-100 p-6">
+              <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                    r.scan_type === '입장' ? 'bg-green-100 text-green-700' :
-                    r.scan_type === '퇴장' ? 'bg-red-100 text-red-700' :
-                    'bg-blue-100 text-blue-700'
-                  }`}>{r.scan_type}</span>
-                  <span className="text-xs text-gray-400">
-                    {new Date(r.scanned_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}
+                  <span className="relative flex h-2.5 w-2.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-500" />
                   </span>
+                  <label className="text-sm font-semibold text-teal-800">QR / 바코드 스캔 대기 중</label>
+                </div>
+                {(isProcessing || queueSize > 0) && (
+                  <span className="text-xs bg-amber-100 text-amber-700 px-2.5 py-1 rounded-full font-semibold">
+                    {queueSize > 0 ? `대기 ${queueSize}명` : '처리 중...'}
+                  </span>
+                )}
+              </div>
+              <input
+                ref={inputRef}
+                type="text"
+                value={inputValue}
+                onChange={handleChange}
+                onKeyDown={handleKeyDown}
+                onBlur={handleBlur}
+                className="w-full border-2 border-teal-100 bg-white rounded-2xl px-5 py-4 text-xl font-mono text-gray-800 placeholder:text-gray-300 focus:outline-none focus:border-teal-400 focus:ring-4 focus:ring-teal-100"
+                placeholder="QR코드를 스캔하세요"
+                autoComplete="off"
+              />
+              <p className="text-xs text-gray-400 mt-3">USB 스캐너로 스캔하면 자동으로 입장 · 퇴장 · 재입장이 처리됩니다.</p>
+            </div>
+
+            {/* 마지막 스캔 결과 */}
+            {lastResult ? (
+              <div
+                key={`${lastResult.barcode}-${lastResult.scanned_at}`}
+                className={`scan-pop rounded-3xl border-2 p-7 shadow-lg ${
+                  !lastResult.found ? 'border-amber-300 bg-amber-50/90 shadow-amber-100' : `${accent[lastResult.scan_type].card} ${accent[lastResult.scan_type].glow}`
+                }`}
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <div className="text-4xl sm:text-5xl font-extrabold text-gray-900 tracking-tight break-keep">
+                      {lastResult.name}
+                    </div>
+                    {lastResult.organization && (
+                      <div className="text-lg text-gray-600 mt-2">{lastResult.organization}</div>
+                    )}
+                    <div className="text-sm text-gray-400 mt-1 font-mono">{lastResult.barcode}</div>
+                  </div>
+                  <div className={`shrink-0 text-xl sm:text-2xl font-bold px-5 py-2 rounded-full text-white ${accent[lastResult.scan_type].badge}`}>
+                    {lastResult.scan_type}
+                  </div>
+                </div>
+                <div className="flex items-center justify-between mt-5 pt-4 border-t border-black/5 text-sm text-gray-500">
+                  <span>{fmtTime(lastResult.scanned_at, true)}</span>
+                  {!lastResult.found && <span className="text-amber-700 font-semibold">⚠ 명단에 없는 코드입니다</span>}
                 </div>
               </div>
-            ))}
+            ) : (
+              <div className="rounded-3xl border-2 border-dashed border-teal-200 bg-white/70 backdrop-blur p-10 text-center">
+                <div className="text-lg font-semibold text-teal-700">스캔을 기다리고 있습니다</div>
+                <p className="text-sm text-gray-400 mt-1">스캔하면 참가자 정보가 여기에 크게 표시됩니다.</p>
+              </div>
+            )}
+          </div>
+
+          {/* 최근 스캔 목록 */}
+          <div className="lg:col-span-2 rounded-3xl bg-white/90 backdrop-blur border border-teal-100 shadow-md overflow-hidden">
+            <div className="px-5 py-4 border-b border-teal-50 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-teal-800">최근 스캔</h2>
+              <span className="text-xs text-gray-400">{recentResults.length}건</span>
+            </div>
+            {recentResults.length === 0 ? (
+              <div className="px-5 py-10 text-center text-sm text-gray-300">아직 스캔 기록이 없습니다</div>
+            ) : (
+              <div className="divide-y divide-gray-100">
+                {recentResults.map((r, i) => (
+                  <div key={`${r.barcode}-${r.scanned_at}-${i}`} className="px-5 py-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-gray-800 truncate">{r.name}</div>
+                      {r.organization && <div className="text-xs text-gray-400 truncate">{r.organization}</div>}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${chip[r.scan_type]}`}>{r.scan_type}</span>
+                      <span className="text-xs text-gray-400 tabular-nums">{fmtTime(r.scanned_at)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
-      )}
+
+        <div className="mt-8">
+          <Link href={`/events/${id}`} className="text-sm text-teal-700/70 hover:text-teal-800">← 대시보드{eventName ? ` · ${eventName}` : ''}</Link>
+        </div>
+      </div>
     </div>
   )
 }
